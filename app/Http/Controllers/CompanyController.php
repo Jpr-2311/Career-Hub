@@ -25,13 +25,19 @@ class CompanyController extends Controller
 
     public function archive()
     {
-        $companies = Company::where('status','Archived')->orderBy('created_at','desc')->paginate()->all();
+        $companies = Company::where('user_id', Auth::user()->id)
+            ->where('status', 'Archived')
+            ->orderBy('created_at', 'desc')
+            ->paginate();
         return view('company.archives',compact('companies'));
     }
 
     public function declined()
     {
-        $companies = Company::where('status','Rejected')->orderBy('created_at','desc')->paginate()->all();
+        $companies = Company::where('user_id', Auth::user()->id)
+            ->where('status', 'Rejected')
+            ->orderBy('created_at', 'desc')
+            ->paginate();
         return view('company.declined',compact('companies'));
     }
 
@@ -132,6 +138,9 @@ class CompanyController extends Controller
     public function edit($id)
     {
         $companies = Company::findOrFail($id);
+        if (Auth::user()->role != 1 && $companies->user_id != Auth::user()->id) {
+            abort(403);
+        }
         return view('company.edit',compact('companies'));
     }
 
@@ -160,7 +169,10 @@ class CompanyController extends Controller
             $imageNameToStore = null;
         }
         
-        $companies = Company::find($id);
+        $companies = Company::findOrFail($id);
+        if (Auth::user()->role != 1 && $companies->user_id != Auth::user()->id) {
+            abort(403);
+        }
         if($companies->image == true){
         $companies->status = $request->input('status');
         $companies->reason = $request->input('reason');
@@ -215,7 +227,10 @@ else
      */
     public function destroy($id)
     {
-        $companies = Company::find($id);
+        $companies = Company::findOrFail($id);
+        if (Auth::user()->role != 1 && $companies->user_id != Auth::user()->id) {
+            abort(403);
+        }
         $companies->delete();
         return redirect()->route('company')->with('success','company Post has been permanently Deleted!');
 

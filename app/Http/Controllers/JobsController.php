@@ -91,7 +91,9 @@ class JobsController extends Controller
      */
     public function create()
     {
-        $companies = Company::where('user_id', '=', Auth::user()->id)->whereNot('status', 'Rejected')->whereNot('status', 'Archived')->paginate()->all();
+        $companies = Company::where('user_id', Auth::user()->id)
+            ->whereNotIn('status', ['Rejected', 'Archived'])
+            ->paginate();
         return view('jobs.create', compact('companies'));
     }
 
@@ -150,6 +152,9 @@ class JobsController extends Controller
     public function edit($id)
     {
         $jobs = Jobs::findOrFail($id);
+        if (Auth::user()->role != 1 && $jobs->user_id != Auth::user()->id) {
+            abort(403);
+        }
         return view('jobs.edit', compact('jobs'));
     }
 
@@ -162,7 +167,10 @@ class JobsController extends Controller
      */
     public function update(Request $request, $id)
     {
-        $jobs = Jobs::find($id);
+        $jobs = Jobs::findOrFail($id);
+        if (Auth::user()->role != 1 && $jobs->user_id != Auth::user()->id) {
+            abort(403);
+        }
         $jobs->company = $request->input('company');
         $jobs->status = $request->input('status');
         $jobs->reason = $request->input('reason');
@@ -208,7 +216,10 @@ class JobsController extends Controller
      */
     public function destroy($id)
     {
-        $jobs = Jobs::find($id);
+        $jobs = Jobs::findOrFail($id);
+        if (Auth::user()->role != 1 && $jobs->user_id != Auth::user()->id) {
+            abort(403);
+        }
         $jobs->delete();
         if (Auth::user()->role == 1) {
             return redirect()->route('job-list')->with('success', 'Job Post has been permanently Deleted!');
